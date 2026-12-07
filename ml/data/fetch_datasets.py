@@ -69,7 +69,7 @@ def fetch_ai4i() -> None:
 
     url = "https://archive.ics.uci.edu/static/public/601/ai4i+2020+predictive+maintenance+dataset.zip"
     print("  ai4i: downloading from UCI ...")
-    with urllib.request.urlopen(url, timeout=120) as resp:  # noqa: S310
+    with urllib.request.urlopen(url, timeout=120) as resp:
         blob = resp.read()
     with zipfile.ZipFile(io.BytesIO(blob)) as zf:
         name = next(n for n in zf.namelist() if n.lower().endswith(".csv"))
@@ -90,7 +90,8 @@ def main() -> int:
     for name in names:
         try:
             FETCHERS[name]()
-        except Exception as exc:
+        except (OSError, ValueError, KeyError, StopIteration) as exc:
+            # Network failure, bad zip, missing CSV member, or HF error.
             failed.append(name)
             print(f"  {name}: FAILED — {type(exc).__name__}: {exc}", file=sys.stderr)
     if failed:
