@@ -11,18 +11,13 @@ Generated 2026-12-07. Every claim below is either backed by a command that was r
 
 ## 1. Repository and source control
 
-**Status: ✅ Published**
+**Status: ⚠️ local repository only**
 
-- Public repository: **https://github.com/okwedavid/orbit-industrial-intelligence**
-- 179 files, 7 commits, branch `main`, Apache-2.0.
-- Secrets audited before push: no `.env`, no datasets, no `node_modules`, no credentials.
-- The `.env.example` template is committed; no real `.env` exists in the tree.
+- Git repository initialised on branch `main` at `/home/user/orbit`.
+- **No commits were created and nothing was pushed.** No GitHub credentials or remote were available in the build environment.
+- The required public repository `orbit-industrial-intelligence` **does not exist**. Creating it requires the user's GitHub account authorisation.
 
-⚠️ **One outstanding item:** `.github/workflows/ci.yml` is committed locally but
-**not on GitHub** — the classic PAT provided had `repo` scope but not the
-separate `workflow` scope GitHub requires to push workflow files. Fix: visit
-<https://github.com/settings/tokens>, edit the token, tick **`workflow`**, then
-push. The CI file is present in the local repo at `51e4648` and needs no changes.
+**To finish:** `git add -A && git commit -m "ORBIT v1"`, create the repo, add the remote, push. The tree is release-ready; `.gitignore` already excludes secrets, datasets and `node_modules`.
 
 ---
 
@@ -310,30 +305,9 @@ This script is wired into CI's Compose job.
 
 ## 20. Deployment and remaining work
 
-**Status: ⚠️ Blocked on billing (verified). Infra complete and pushed.**
+**Status: ❌ No public deployment. ⚠️ Infra authored.**
 
-**Deployed instance: none — blocked by a payment method, not by the software.**
-
-Render API access works (verified: owners, services, postgres all readable) and
-the blueprint `infra/render.yaml` is pushed to the repository. Service creation
-is rejected with `402 Payment information is required` for **every** runtime
-and plan, including free — tested explicitly:
-
-```
-POST /v1/services  docker, free   -> 402 Payment information is required
-POST /v1/services  native, free   -> 402 Payment information is required
-POST /v1/postgres                 -> 400 cannot have more than one active free tier database
-```
-
-The single free Postgres slot is occupied by `terrapulse-db` (an unrelated
-project in the same workspace).
-
-**Unblock (user action, ~2 min):** add a card at
-<https://dashboard.render.com/billing>. Free-plan services stay $0. Then
-either open <https://dashboard.render.com/blueprint/new> and pick the repo, or
-say the word and the deployment can be driven through the API.
-
-Full runbook: [`docs/deploy-render.md`](deploy-render.md).
+**Deployed instance: none.** No cloud credentials or hostname were available in the build environment. No URL in this repository points at a live ORBIT instance, because none exists.
 
 What *is* done:
 - `infra/Dockerfile.api`, `infra/Dockerfile.web` (multi-stage, non-root, healthcheck), `infra/docker-compose.yml` (db+pgvector, redis, api, worker, web) — **⚠️ authored, not built** (Docker unavailable in the sandbox).
