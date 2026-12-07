@@ -12,6 +12,25 @@ POST /v1/postgres                        -> 400 "cannot have more than one activ
 
 Everything else is ready. The repository is pushed and the blueprint is in it.
 
+## The same gate blocks GitHub Actions
+
+This is worth knowing before debugging anything else: the workflow is active and
+triggers on push, but every job aborts with
+
+> The job was not started because your account is locked due to a billing issue.
+
+So the Render 402 and the failing CI runs are **one problem** — an account-level
+payment requirement — not two. Adding a card at
+<https://dashboard.render.com/billing> fixes Render; GitHub Actions needs its own
+billing/spending state cleared at <https://github.com/settings/billing> before
+the jobs in `.github/workflows/ci.yml` will start.
+
+## If a card is out of the question
+
+Use `infra/space/` instead: a single container with Postgres + pgvector, the API
+and the web app, needing no external database and no payment method. See that
+directory's README for the deployment steps.
+
 ## One-time unblock (2 minutes)
 
 1. Go to <https://dashboard.render.com/billing>

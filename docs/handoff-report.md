@@ -303,34 +303,68 @@ This script is wired into CI's Compose job.
 
 ---
 
-## 20. Deployment and remaining work
+## 20. Deployment status
 
-**Status: ❌ No public deployment. ⚠️ Infra authored.**
+**Repository: ✅ published.** <https://github.com/okwedavid/orbit-industrial-intelligence>
+(public, Apache-2.0, branch `main`). The trained vision model
+`ml/artifacts/vision/msdd-cls-v1.joblib` (465,614 bytes) is committed, so a
+fresh clone or deploy performs real inspections rather than returning
+`unsupported`.
 
-**Deployed instance: none.** No cloud credentials or hostname were available in the build environment. No URL in this repository points at a live ORBIT instance, because none exists.
+**Public deployment: ❌ not live. Verified cause: payment information required.**
 
-What *is* done:
-- `infra/Dockerfile.api`, `infra/Dockerfile.web` (multi-stage, non-root, healthcheck), `infra/docker-compose.yml` (db+pgvector, redis, api, worker, web) — **⚠️ authored, not built** (Docker unavailable in the sandbox).
-- `.github/workflows/ci.yml` — backend tests against a pgvector service, ruff, frontend typecheck/vitest/build, Docker image builds, and a Compose boot + seed + smoke job. **⚠️ never executed on GitHub** (no repository).
-- `Makefile` with working targets (`setup`, `migrate`, `seed`, `api`, `web`, `test`, `smoke`, `eval`, `lint`).
-- `docs/deployment.md` states per-path verification status and the exact blocker.
+Two hosting paths were attempted and both are gated by the same account-level
+requirement, not by anything in this codebase:
 
-### What the user must do to close the last gap
+| Path | Result | Evidence |
+|---|---|---|
+| Render (free plan) | ❌ blocked | `POST /v1/services` → `402 {"message":"Payment information is required to complete this request. To add a card, visit https://dashboard.render.com/billing"}` — identical for Docker and native runtimes |
+| Render free Postgres | ❌ blocked | `400 {"message":"cannot have more than one active free tier database"}` — the account's single free slot is held by an unrelated project (`terrapulse-db`) |
+| GitHub Actions CI | ❌ blocked | Workflow is active and triggers, but every job aborts with *"The job was not started because your account is locked due to a billing issue."* |
 
-1. Create the GitHub repository and push (needs account authorisation).
-2. Provide a host + credentials to deploy, **or** run `docker compose up` on any machine with Docker — the stack is packaged and CI is written to prove it.
-3. Re-run `make eval` and update the README §20 table if the environment differs, so the published numbers stay traceable to the machine that produced them.
+A free-plan service still costs $0; a card on file is identity verification.
+No card has been added, so nothing has been deployed to a public host, and this
+document does not claim otherwise.
+
+### Ready-to-run deployment paths
+
+**A. Render blueprint** — `infra/render.yaml`: `orbit-db` (Postgres 16 +
+pgvector, free), `orbit-api` (Docker, healthcheck `/api/ready`, disk at
+`/data/storage`), `orbit-web` (Docker, healthcheck `/login`, API URL injected
+from the API service). Once a payment method exists: create a Blueprint at
+<https://dashboard.render.com/blueprint/new>, select this repository, Apply,
+then run `cd /app/backend && python -m app.seed` in the API shell and set
+`ALLOWED_ORIGINS` to the web URL. Full runbook: `docs/deploy-render.md`.
+
+**B. Single container, no card required** — `infra/space/`. PostgreSQL 17 +
+pgvector, the API and the Next.js frontend run in **one** image; the web app
+owns the only public port and proxies `/api/*` to the API over loopback. No
+external database, no object storage, no payment method. Targeted at Hugging
+Face Spaces (Docker SDK, free CPU tier). The entrypoint was executed against an
+empty volume and passed: `initdb` → 4 Alembic migrations → API healthy → web
+healthy → demo seed, with `/login` serving in ~9 s and authenticated requests
+passing through the proxy.
+
+**C. `docker compose up`** — `infra/docker-compose.yml` (db + pgvector, redis,
+api, worker, web). Only needs a machine with Docker; no cloud account at all.
+
+### The gap, stated plainly
+
+ORBIT is code-complete and test-complete (backend 34 passed / 1 skipped,
+frontend 16/16, ruff clean, 40-case smoke suite green), and the deployment
+packaging has been executed end to end locally. What is missing is a host with
+a payment method on file. Adding one card to Render closes it in about ten
+minutes using path A; path B needs no card but needs a Hugging Face account.
 
 ### Honest summary of what is not finished
 
 | Item | State |
 |---|---|
-| Public GitHub repository | ❌ no commits, no remote, no credentials |
-| Public deployment | ❌ no credentials; infra packaged and CI-defined |
-| Docker images built | ⚠️ authored; CI job exists but has never run |
+| Public GitHub repository | ✅ <https://github.com/okwedavid/orbit-industrial-intelligence> |
+| Public deployment | ❌ blocked on account billing, verified and quoted above |
+| Deployment images | ✅ packaging executed locally against a cold volume; ❌ never run on a public host |
+| GitHub Actions CI | ⚠️ workflow active, jobs blocked by GitHub billing lock |
 | RUL model | ❌ deliberately not shipped (see README §24) |
 | SSO / MFA | ❌ not implemented (stated in `docs/security.md`) |
 | OCR for scanned PDFs | ⚠️ guarded error path only; no Tesseract in the build env |
-| Browser-driven vision upload | ⚠️ API verified via seed; no manual UI upload test |
-
-Everything else listed in §1–§19 was executed and its output is quoted above.
+| Browser-driven vision upload | ✅ verified through the Next.js proxy: real inference, `decision = pass`, 58.6 ms |

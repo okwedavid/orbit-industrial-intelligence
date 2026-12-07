@@ -465,13 +465,19 @@ Full detail, including the threat model and what is *not* covered, in [`docs/sec
 
 ## 23. Deployment
 
-Three supported shapes, each documented with its verification status in [`docs/deployment.md`](docs/deployment.md):
+The code is published at <https://github.com/okwedavid/orbit-industrial-intelligence>.
+Four supported shapes, each documented with its verification status in
+[`docs/deployment.md`](docs/deployment.md):
 
-1. **Native** (verified end-to-end during development).
-2. **Docker Compose** (`infra/docker-compose.yml`) — authored, with an API image, a web image, Postgres+pgvector, Redis and a scheduler worker.
-3. **Managed cloud** — a documented recipe; not performed during development.
+1. **Native** — verified end-to-end during development.
+2. **Docker Compose** (`infra/docker-compose.yml`) — API image, web image, Postgres + pgvector, Redis and a scheduler worker.
+3. **Render Blueprint** (`infra/render.yaml`) — free-tier database, API and web services. Recipe and gotchas in [`docs/deploy-render.md`](docs/deploy-render.md).
+4. **Single container, no card required** (`infra/space/`) — Postgres 17 + pgvector, the API and the web app in one image, one public port. The entrypoint has been executed against a cold volume and passes (`initdb` → migrations → API → web → seed).
 
-**No instance was deployed to the public internet during development**, and this README does not claim one was. The exact blocker and the step-by-step path are recorded in the deployment document.
+**No instance is currently reachable on the public internet**, and this README
+does not claim one is. Both attempted hosts were blocked by an account-level
+payment requirement rather than by anything in this repository; the exact
+messages are quoted in the handoff report, §20.
 
 ## 24. Known limitations
 
@@ -487,7 +493,7 @@ These are stated plainly because the alternative is lying by omission.
 
 **Engineering**
 
-- Docker images were authored but not built in the development environment (no Docker in the sandbox). CI is configured to build and smoke-test them.
+- Docker images were authored; the single-container entrypoint (`infra/space/start.sh`) was executed against an empty volume and passed, but no image has been built on a Docker host because the development sandbox has no daemon. CI is configured to build and smoke-test them once GitHub Actions is unblocked.
 - OCR for scanned PDFs is guarded but not enabled (no Tesseract in the build environment); image-only PDFs produce a clear error rather than a silent empty index.
 - The scheduler is a single process with database-leased jobs. It is not a distributed queue.
 - No multi-region replication, no horizontal sharding, no built-in SSO/SAML.
