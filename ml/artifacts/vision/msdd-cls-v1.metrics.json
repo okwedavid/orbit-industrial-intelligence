@@ -1,0 +1,214 @@
+{
+  "model": "msdd-cls-v1",
+  "task": "image_defect_detection_and_typing_with_tile_localisation",
+  "dataset": {
+    "name": "MSDD metal surface defect (cleaned re-split)",
+    "hf_source": "rltjr/metal-surface-defect-v1",
+    "licence": "CC-BY-4.0 (per dataset card; derived from MSDD-Prompt-Learning)",
+    "split_policy": "by physical part (verified: 0 overlapping parts)",
+    "counts": {
+      "train": 1195,
+      "val": 150,
+      "test": 150
+    },
+    "classes": [
+      "Dark Spot",
+      "Fold",
+      "Oxidation",
+      "Porosity",
+      "Scratch",
+      "Stain"
+    ]
+  },
+  "method": {
+    "stage1": "HistGradientBoosting tile classifier, 64x64 tiles on 8x8 grid, polygon-coverage labels",
+    "stage2": "multinomial LogisticRegression on tile-score aggregates + global colour/texture",
+    "threshold_policy": "defect threshold tuned on validation split, frozen for test",
+    "tile_coverage_positive": 0.35
+  },
+  "validation": {
+    "image_auroc": 0.9293,
+    "tuned_threshold": 0.6100000000000001,
+    "tile_localisation_sweep": {
+      "0.3": {
+        "tile_recall": 0.7698,
+        "image_hit_rate": 0.886,
+        "mean_tile_iou": 0.5484
+      },
+      "0.35": {
+        "tile_recall": 0.7363,
+        "image_hit_rate": 0.886,
+        "mean_tile_iou": 0.532
+      },
+      "0.4": {
+        "tile_recall": 0.7057,
+        "image_hit_rate": 0.8772,
+        "mean_tile_iou": 0.5151
+      },
+      "0.45": {
+        "tile_recall": 0.6773,
+        "image_hit_rate": 0.8684,
+        "mean_tile_iou": 0.5004
+      },
+      "0.5": {
+        "tile_recall": 0.6462,
+        "image_hit_rate": 0.8596,
+        "mean_tile_iou": 0.4773
+      },
+      "0.55": {
+        "tile_recall": 0.6183,
+        "image_hit_rate": 0.8421,
+        "mean_tile_iou": 0.4751
+      },
+      "0.6": {
+        "tile_recall": 0.5883,
+        "image_hit_rate": 0.807,
+        "mean_tile_iou": 0.4521
+      }
+    }
+  },
+  "test": {
+    "image_auroc": 0.9008,
+    "average_precision": 0.98,
+    "decision": {
+      "precision": 0.9048,
+      "recall": 0.912,
+      "f1": 0.9084
+    },
+    "confusion_matrix_labels": [
+      "normal",
+      "Dark Spot",
+      "Fold",
+      "Oxidation",
+      "Porosity",
+      "Scratch",
+      "Stain"
+    ],
+    "confusion_matrix": [
+      [
+        14,
+        11,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        9,
+        1,
+        2,
+        0,
+        2,
+        0
+      ],
+      [
+        2,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        2,
+        0,
+        3,
+        3,
+        1,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        7,
+        38,
+        1,
+        0
+      ],
+      [
+        8,
+        3,
+        2,
+        5,
+        1,
+        9,
+        5
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        9
+      ]
+    ],
+    "defect_type_accuracy_given_detected": 0.6053,
+    "per_class_typing": {
+      "Dark Spot": {
+        "precision": 0.3333,
+        "recall": 0.5,
+        "f1": 0.4,
+        "support": 18
+      },
+      "Fold": {
+        "precision": 0.25,
+        "recall": 0.2,
+        "f1": 0.2222,
+        "support": 5
+      },
+      "Oxidation": {
+        "precision": 0.1667,
+        "recall": 0.25,
+        "f1": 0.2,
+        "support": 12
+      },
+      "Porosity": {
+        "precision": 0.9048,
+        "recall": 0.8261,
+        "f1": 0.8636,
+        "support": 46
+      },
+      "Scratch": {
+        "precision": 0.6429,
+        "recall": 0.2727,
+        "f1": 0.383,
+        "support": 33
+      },
+      "Stain": {
+        "precision": 0.6,
+        "recall": 0.8182,
+        "f1": 0.6923,
+        "support": 11
+      }
+    },
+    "tile_auroc": 0.9545,
+    "localisation": {
+      "tile_recall": 0.7454,
+      "image_hit_rate": 0.816,
+      "mean_tile_iou": 0.4909,
+      "tile_threshold": 0.4,
+      "threshold_selection": "swept on validation split (max tile recall with image hit-rate >= 0.90), frozen before test",
+      "note": "tile-level (64px) localisation vs polygon ground truth"
+    }
+  },
+  "performance": {
+    "inference_ms_mean_cpu": 59.3,
+    "inference_ms_p95_cpu": 62.02,
+    "artifact_size_mb": 0.47,
+    "artifact_sha256": "0402a6f922d97439902689aee5a8171a67a38288e70a030555da6dcf933eed72",
+    "hardware": "x86_64 | Linux-6.1.190+-x86_64-with-glibc2.41 | CPU-only (no GPU)"
+  },
+  "limitations": [
+    "Trained on circular machined metal parts under controlled lighting; not validated on other materials, lighting or camera setups.",
+    "Localisation is tile-level (~64 px) from polygon coverage, not pixel-accurate instance segmentation.",
+    "Class balance and defect appearance differ from any specific customer line; recalibration with customer data is required before production use in a new domain.",
+    "Scores are model confidences, not calibrated probabilities of scrap."
+  ]
+}

@@ -1,0 +1,111 @@
+# ORBIT — packaged local/production-shaped deployment.
+#
+#   docker compose -f infra/docker-compose.yml up --build
+#
+# Services: db (pgvector), api (FastAPI), worker (background jobs),
+# web (Next.js). The worker reuses the API image with a different entrypoint.
+# This file has NOT been executed in the development sandbox (Docker was
+# unavailable there); see docs/deployment.md for verified-by-hand steps and
+# the exact verification status of each service.
+
+name: orbit
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: orbit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-orbit}
+      POSTGRES_DB: orbit
+    volumes:
+      - orbit-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orbit -d orbit"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - orbit-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://orbit:${POSTGRES_PASSWORD:-orbit}@db:5432/orbit
+      REDIS_URL: redis://redis:6379/0
+      ENVIRONMENT: production
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set (32+ random chars)}
+      DEMO_MODE: ${DEMO_MODE:-false}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
+      STORAGE_ROOT: /data/storage
+      ML_ARTIFACTS_DIR: /app/ml/artifacts
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    volumes:
+      - orbit-storage:/data/storage
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/ready').status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  worker:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://orbit:${POSTGRES_PASSWORD:-orbit}@db:5432/orbit
+      REDIS_URL: redis://redis:6379/0
+      ENVIRONMENT: production
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set (32+ random chars)}
+      STORAGE_ROOT: /data/storage
+      ML_ARTIFACTS_DIR: /app/ml/artifacts
+    command: ["python", "-m", "app.workers.scheduler"]
+    volumes:
+      - orbit-storage:/data/storage
+
+  web:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_started
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      NEXT_PUBLIC_API_BASE: ""
+    ports:
+      - "3000:3000"
+
+volumes:
+  orbit-db:
+  orbit-redis:
+  orbit-storage:

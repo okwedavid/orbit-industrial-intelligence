@@ -1,0 +1,16 @@
+ORBIT report,Machine health report
+Organisation,Meridian Precision Works (Demo)
+Period,last 30 days (since 2026-11-06)
+Generated,2026-12-06T13:21:43.469380+00:00
+
+asset_tag,name,status,facility,open_anomalies,open_tasks,last_inspection
+MPW-PMP-001,Coolant Pump CP-200,operational,Port Harcourt Machining Plant (Demo),7,1,2026-11-30
+
+anomaly_id,asset_tag,severity,status,score,detected_at,leading_signal,simulated_data
+8da54e40-09b4-4e4c-9d5c-0be76d49ce66,MPW-PMP-001,critical,open,1.0,2026-11-28T21:45:00+00:00,vibration,True
+b71b0a3f-6fd0-415a-ba6a-e64097454dc2,MPW-PMP-001,high,open,0.9171,2026-11-28T18:15:00+00:00,vibration,True
+749a0f87-7e60-423c-859f-4625ce82f476,MPW-PMP-001,critical,open,0.9992,2026-11-27T19:00:00+00:00,temperature,True
+a6237520-7430-4f84-bf41-ca955bee8232,MPW-PMP-001,critical,open,0.9442,2026-11-27T06:45:00+00:00,pressure,True
+8e2f2274-80b6-4b84-af0b-f1a50f62f9da,MPW-PMP-001,critical,open,0.9747,2026-11-25T07:15:00+00:00,temperature,True
+9464e64a-f54b-4ea3-b59c-b68da6e6aff7,MPW-PMP-001,critical,open,0.9737,2026-11-24T20:15:00+00:00,vibration,True
+2e484538-1a81-4268-b302-2f423be182d0,MPW-PMP-001,high,open,0.9369,2026-11-24T15:00:00+00:00,temperature,True

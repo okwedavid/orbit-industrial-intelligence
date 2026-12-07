@@ -1,0 +1,116 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #151b1d;
+  --panel: #232e30;
+  --edge: #31403f;
+  --text: #f4f4ee;
+  --muted: #8fa0a2;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #31403f transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #31403f;
+  border-radius: 4px;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-feature-settings: "cv02", "cv03", "cv04", "tnum";
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+@layer components {
+  .card {
+    @apply rounded-lg border border-edge/70 bg-panel/80 shadow-card;
+  }
+  .card-pad {
+    @apply p-4;
+  }
+  .label {
+    @apply text-[11px] font-medium uppercase tracking-[0.12em] text-slate-orbit;
+  }
+  .num {
+    @apply font-mono tabular-nums tracking-tight;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-edge bg-charcoal px-3 py-1.5 text-sm font-medium text-warm transition-colors hover:border-teal/60 hover:text-white disabled:opacity-40 disabled:pointer-events-none;
+  }
+  .btn-primary {
+    @apply btn border-teal/40 bg-teal/15 text-teal-bright hover:bg-teal/25;
+  }
+  .btn-danger {
+    @apply btn border-coral/40 bg-coral/10 text-coral hover:bg-coral/20;
+  }
+  .btn-lime {
+    @apply btn border-lime/40 bg-lime/10 text-lime hover:bg-lime/20;
+  }
+  .input {
+    @apply w-full rounded-md border border-edge bg-graphite px-3 py-2 text-sm text-warm placeholder:text-slate-orbit/60 focus:border-teal/70 focus:outline-none focus:ring-1 focus:ring-teal/40;
+  }
+  .select {
+    @apply input appearance-none pr-8 bg-no-repeat;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23718083' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.6rem center;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide;
+  }
+  .th {
+    @apply px-3 py-2 text-left text-[11px] font-medium uppercase tracking-[0.1em] text-slate-orbit;
+  }
+  .td {
+    @apply px-3 py-2.5 text-sm text-warm/90;
+  }
+  .row-hover {
+    @apply hover:bg-white/[0.025];
+  }
+  .demo-chip {
+    @apply badge border border-amber/40 bg-amber/10 text-amber;
+  }
+  .link {
+    @apply text-teal hover:text-teal-bright hover:underline underline-offset-2;
+  }
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  display: inline-block;
+  flex: none;
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+.animate-pulse-soft {
+  animation: pulse-soft 2.2s ease-in-out infinite;
+}
+
+.grid-bg {
+  background-image:
+    linear-gradient(rgba(49, 64, 63, 0.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(49, 64, 63, 0.22) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.heatcell {
+  transition: background-color 120ms linear;
+}

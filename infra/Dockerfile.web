@@ -1,0 +1,33 @@
+# ORBIT web image (Next.js standalone output).
+#
+# Multi-stage: dependencies -> build -> minimal runtime. The resulting image
+# serves the compiled app; /api/* is proxied to the API service via the
+# rewrite configured in next.config.mjs (API_INTERNAL_URL).
+#
+# NOT built during development (Docker unavailable in the build sandbox).
+FROM node:20-alpine AS deps
+WORKDIR /app
+COPY frontend/package.json frontend/package-lock.json* ./
+RUN npm ci --no-audit --no-fund
+
+FROM node:20-alpine AS build
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY --from=deps /app/node_modules ./node_modules
+COPY frontend ./
+# Build-time API URL is not baked in: the rewrite reads API_INTERNAL_URL at runtime.
+RUN npm run build
+
+FROM node:20-alpine AS runtime
+WORKDIR /app
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000
+RUN addgroup -g 10001 -S orbit && adduser -u 10001 -S orbit -G orbit
+COPY --from=build --chown=orbit:orbit /app/.next/standalone ./
+COPY --from=build --chown=orbit:orbit /app/.next/static ./.next/static
+# public/ may be empty; the build stage always creates it
+COPY --from=build --chown=orbit:orbit /app/public ./public
+USER orbit
+EXPOSE 3000
+CMD ["node", "server.js"]

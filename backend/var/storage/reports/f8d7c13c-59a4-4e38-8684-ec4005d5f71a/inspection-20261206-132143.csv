@@ -1,0 +1,11 @@
+ORBIT report,Inspection report
+Organisation,Meridian Precision Works (Demo)
+Period,last 30 days (since 2026-11-06)
+Generated,2026-12-06T13:21:43.502361+00:00
+
+
+inspection_id,asset_tag,decision,status,label,score,severity,model,created_at
+bde5a967-16d5-409f-b452-a8ae09df9049,MPW-PMP-001,fail,open,Fold,0.9098,critical,msdd-cls-v1@1.0,2026-11-30T00:18:03.030376+00:00
+fa5c22f4-2fa5-4e2c-9cc1-d81c208eeedd,MPW-PMP-001,fail,open,Porosity,1.0,critical,msdd-cls-v1@1.0,2026-11-26T20:18:01.505230+00:00
+c3b8e1f7-1954-4df1-bc4c-6540c49864c3,MPW-PMP-001,fail,open,Porosity,0.9996,critical,msdd-cls-v1@1.0,2026-11-26T08:18:02.449403+00:00
+022f8efa-0008-46c1-9ba8-9e1c22416b78,MPW-PMP-001,fail,open,Oxidation,0.9999,critical,msdd-cls-v1@1.0,2026-11-25T15:18:02.115367+00:00

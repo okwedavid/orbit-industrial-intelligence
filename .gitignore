@@ -1,0 +1,61 @@
+# secrets & local state — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.netrc
+.git-credentials
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# node / next
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+npm-debug.log*
+.vitest/
+
+# runtime data
+data/storage/
+data/raw/
+*.sqlite
+*.db
+*.log
+
+# ML data & large artifacts
+# Datasets are downloaded by script, never committed (licence + size).
+ml/data/raw/
+ml/data/processed/
+ml/data/cache/
+*.npz
+*.onnx
+*.pt
+*.pth
+# Trained model binaries are attached to GitHub Releases, not committed.
+ml/artifacts/**/*.joblib
+
+# evaluation outputs ARE committed (they are the evidence for the docs)
+!ml/artifacts/**/*.json
+!ml/artifacts/**/*.md
+
+# editors / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# local database files (if a sandbox uses a file-backed postgres)
+.local/

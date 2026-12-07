@@ -1,0 +1,147 @@
+{
+  "generated_at": "2026-12-06T13:20:34.040729+00:00",
+  "corpus": {
+    "documents_chunks": 12
+  },
+  "caveat": "Small labelled set (n=12) over a fictional 4-document demo corpus, 12 chunks. Metrics describe ranking on this demo library only and must not be quoted as general enterprise-RAG accuracy. Expand the labelled set before citing.",
+  "embedders": [
+    {
+      "embedder": "orbit-hashing-768-v1",
+      "n_questions": 12,
+      "hit_rate@1": 0.9167,
+      "mrr@5": 0.9444,
+      "ndcg@5": 0.7155,
+      "per_question": [
+        {
+          "question": "How do I detect a hydraulic leak on the press?",
+          "first_relevant_rank": 1,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "What is the routine inspection interval for the CP-200 pump?",
+          "first_relevant_rank": 1,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "What should I do when a vision inspection fails?",
+          "first_relevant_rank": 1,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "At what vibration level should the pump be taken offline?",
+          "first_relevant_rank": 1,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "What causes premature tool wear on the CNC spindle?",
+          "first_relevant_rank": 1,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "Which signals indicate a leaking hydraulic cylinder?",
+          "first_relevant_rank": 1,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "How long should oil samples be kept?",
+          "first_relevant_rank": 1,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "Who must approve a rework decision on a failed part?",
+          "first_relevant_rank": 3,
+          "reciprocal_rank": 0.333
+        },
+        {
+          "question": "What lubricant is specified for the spindle bearings?",
+          "first_relevant_rank": 1,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "How often should the press relief valve be verified?",
+          "first_relevant_rank": 1,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "What happens to parts that fail a vision inspection?",
+          "first_relevant_rank": 1,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "What is a normal spindle runout reading?",
+          "first_relevant_rank": 1,
+          "reciprocal_rank": 1.0
+        }
+      ]
+    },
+    {
+      "embedder": "orbit-idf-hashing-768-v1",
+      "n_questions": 12,
+      "hit_rate@1": 0.9167,
+      "mrr@5": 0.9583,
+      "ndcg@5": 0.7918,
+      "per_question": [
+        {
+          "question": "How do I detect a hydraulic leak on the press?",
+          "first_relevant_rank": 1,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "What is the routine inspection interval for the CP-200 pump?",
+          "first_relevant_rank": 1,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "What should I do when a vision inspection fails?",
+          "first_relevant_rank": 1,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "At what vibration level should the pump be taken offline?",
+          "first_relevant_rank": 1,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "What causes premature tool wear on the CNC spindle?",
+          "first_relevant_rank": 1,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "Which signals indicate a leaking hydraulic cylinder?",
+          "first_relevant_rank": 1,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "How long should oil samples be kept?",
+          "first_relevant_rank": 1,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "Who must approve a rework decision on a failed part?",
+          "first_relevant_rank": 2,
+          "reciprocal_rank": 0.5
+        },
+        {
+          "question": "What lubricant is specified for the spindle bearings?",
+          "first_relevant_rank": 1,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "How often should the press relief valve be verified?",
+          "first_relevant_rank": 1,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "What happens to parts that fail a vision inspection?",
+          "first_relevant_rank": 1,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "What is a normal spindle runout reading?",
+          "first_relevant_rank": 1,
+          "reciprocal_rank": 1.0
+        }
+      ]
+    }
+  ]
+}

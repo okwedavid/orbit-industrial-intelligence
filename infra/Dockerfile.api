@@ -1,0 +1,44 @@
+# ORBIT API + worker image.
+#
+# NOT built during development (Docker was unavailable in the build sandbox),
+# so treat this as authored-but-unverified configuration. docs/deployment.md
+# records exactly what was verified natively instead.
+FROM python:3.12-slim AS base
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpq5 libglib2.0-0 libgl1 curl \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Dependency layer first for better caching.
+COPY backend/pyproject.toml /app/backend/pyproject.toml
+RUN pip install --no-cache-dir \
+      "fastapi>=0.111" "uvicorn[standard]>=0.30" "sqlalchemy>=2.0" "alembic>=1.13" \
+      "pydantic>=2.7" "pydantic-settings>=2.2" "psycopg[binary]>=3.1" "argon2-cffi>=23.1" \
+      "pyjwt>=2.8" "python-multipart>=0.0.9" "pandas>=2.2" "numpy>=1.26" "scikit-learn>=1.4" \
+      "pypdf>=4.2" "reportlab>=4.1" "pillow>=10.3" "python-dotenv>=1.0" "structlog>=24.1" \
+      "email-validator>=2.1" "opencv-python-headless>=4.9" "onnxruntime>=1.18" \
+      "huggingface_hub>=0.23" "joblib>=1.4"
+
+COPY backend /app/backend
+COPY ml /app/ml
+
+RUN useradd --create-home --uid 10001 orbit \
+    && mkdir -p /data/storage && chown -R orbit:orbit /data /app
+USER orbit
+
+WORKDIR /app/backend
+EXPOSE 8000
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
+  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/ready').status==200 else 1)"
+
+# Migrate, then serve. Running migrations here keeps a single-instance deploy
+# simple; in a multi-replica deploy run `alembic upgrade head` as a separate job.
+CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=*"]

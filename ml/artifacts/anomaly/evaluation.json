@@ -1,0 +1,244 @@
+{
+  "evaluated_at": "2026-12-07T09:46:58.702558+00:00",
+  "environment": "Linux-6.1.190+-x86_64-with-glibc2.41 | x86_64 | CPU-only",
+  "method": {
+    "approach": "per-asset robust z-scores (median/MAD) fused 65/35 with IsolationForest over rolling window features",
+    "baselines_fit": "first 40% (C-MAPSS) / first 50% (AI4I) of available history",
+    "score_semantics": "anomaly score = departure from baseline; NOT a failure probability and NOT RUL"
+  },
+  "datasets": {
+    "primary": "NASA C-MAPSS FD001 + UCI AI4I 2020",
+    "versions": "C-MAPSS FD001 as distributed by NASA PCoE; AI4I 2020 (UCI id 601)",
+    "licences": "C-MAPSS: NASA public data (attribution); AI4I: CC BY 4.0"
+  },
+  "test": {
+    "cmapss": {
+      "n_windows": 12096,
+      "positive_rate": 0.0102,
+      "auroc": 0.9421,
+      "average_precision": 0.0808,
+      "operating_point": 0.94,
+      "precision": 0.0373,
+      "recall": 1.0,
+      "f1": 0.0719
+    },
+    "ai4i": {
+      "auroc": 0.7343,
+      "average_precision": 0.0788,
+      "operating_point": 0.94,
+      "precision": 0.0721,
+      "recall": 0.0769,
+      "f1": 0.0744
+    }
+  },
+  "cmapss_detail": {
+    "dataset": "NASA C-MAPSS FD001 (turbofan degradation)",
+    "operating_point_sweep": [
+      {
+        "threshold": 0.4,
+        "precision": 0.012,
+        "recall": 1.0,
+        "f1": 0.024,
+        "alert_rate": 0.8423
+      },
+      {
+        "threshold": 0.5,
+        "precision": 0.013,
+        "recall": 1.0,
+        "f1": 0.026,
+        "alert_rate": 0.777
+      },
+      {
+        "threshold": 0.6,
+        "precision": 0.015,
+        "recall": 1.0,
+        "f1": 0.029,
+        "alert_rate": 0.6945
+      },
+      {
+        "threshold": 0.7,
+        "precision": 0.017,
+        "recall": 1.0,
+        "f1": 0.034,
+        "alert_rate": 0.5911
+      },
+      {
+        "threshold": 0.8,
+        "precision": 0.021,
+        "recall": 1.0,
+        "f1": 0.041,
+        "alert_rate": 0.482
+      },
+      {
+        "threshold": 0.9,
+        "precision": 0.03,
+        "recall": 1.0,
+        "f1": 0.058,
+        "alert_rate": 0.3435
+      }
+    ],
+    "source": "NASA Prognostics Center of Excellence \u2014 phm-datasets (mirror: HF ZephyrNTempest/C-MAPSS)",
+    "split_policy": "official train/test unit split; baselines fit on first 40% of each unit's trajectory",
+    "label_definition": "positive = true RUL <= 20 cycles (test uses provided RUL_FD001.txt; train approximates with last 20 cycles)",
+    "train": {
+      "n_windows": 19631,
+      "positive_rate": 0.1019
+    },
+    "test": {
+      "n_windows": 12096,
+      "positive_rate": 0.0102,
+      "auroc": 0.9421,
+      "average_precision": 0.0808,
+      "operating_point": 0.94,
+      "precision": 0.0373,
+      "recall": 1.0,
+      "f1": 0.0719
+    },
+    "threshold_tradeoff_on_test": {
+      "0.8": {
+        "healthy_window_alert_rate": 0.423,
+        "deep_failure_window_hit_rate": 1.0
+      },
+      "0.85": {
+        "healthy_window_alert_rate": 0.349,
+        "deep_failure_window_hit_rate": 1.0
+      },
+      "0.9": {
+        "healthy_window_alert_rate": 0.271,
+        "deep_failure_window_hit_rate": 1.0
+      },
+      "0.94": {
+        "healthy_window_alert_rate": 0.194,
+        "deep_failure_window_hit_rate": 1.0
+      },
+      "0.96": {
+        "healthy_window_alert_rate": 0.146,
+        "deep_failure_window_hit_rate": 0.991
+      },
+      "0.98": {
+        "healthy_window_alert_rate": 0.078,
+        "deep_failure_window_hit_rate": 0.988
+      }
+    },
+    "trajectory_level": {
+      "units_total": 100,
+      "units_alerted_at_some_point": 100,
+      "mean_rul_at_first_alert_cycles": 157.7,
+      "median_rul_at_first_alert_cycles": 154.0,
+      "units_near_failure(<=30cyc)": 25,
+      "of_those_flagged_15plus_cycles_early": 25,
+      "early_warning_rate": 1.0,
+      "false_alert_rate_on_healthy_windows(RUL>60)": 0.1943,
+      "healthy_windows_evaluated": 10856
+    },
+    "elapsed_s": 40.4
+  },
+  "ai4i_detail": {
+    "dataset": "UCI AI4I 2020 Predictive Maintenance",
+    "source": "UCI Machine Learning Repository id=601 (CC BY 4.0)",
+    "split_policy": "first 50% rows fit baseline, remaining 50% scored (no unit ids available \u2014 documented limitation)",
+    "label_definition": "machine_failure column as provided by UCI",
+    "rows": 10000,
+    "positive_rate": 0.0339,
+    "operating_point_sweep": [
+      {
+        "threshold": 0.4,
+        "precision": 0.028,
+        "recall": 0.923
+      },
+      {
+        "threshold": 0.5,
+        "precision": 0.034,
+        "recall": 0.875
+      },
+      {
+        "threshold": 0.6,
+        "precision": 0.038,
+        "recall": 0.769
+      },
+      {
+        "threshold": 0.7,
+        "precision": 0.038,
+        "recall": 0.538
+      },
+      {
+        "threshold": 0.8,
+        "precision": 0.052,
+        "recall": 0.404
+      },
+      {
+        "threshold": 0.9,
+        "precision": 0.076,
+        "recall": 0.173
+      }
+    ],
+    "test": {
+      "auroc": 0.7343,
+      "average_precision": 0.0788,
+      "operating_point": 0.94,
+      "precision": 0.0721,
+      "recall": 0.0769,
+      "f1": 0.0744
+    }
+  },
+  "simulator_validation": {
+    "note": "DEMONSTRATION simulator validation only \u2014 not a real-data benchmark. Pre-onset spans are identical across faults, so pre-onset alarms are false alarms.",
+    "per_fault": {
+      "bearing": {
+        "series_samples": 1344,
+        "fault_onset_sample": 739,
+        "pre_onset_sustained_alerts": 1,
+        "first_pre_onset_alert": 626,
+        "first_alert_after_onset": 811,
+        "detected": true,
+        "lag_samples_from_onset": 72,
+        "post_onset_alert_rate": 0.56,
+        "mean_score_pre_onset": 0.557,
+        "mean_score_final_10pct": 0.986
+      },
+      "overheat": {
+        "series_samples": 1344,
+        "fault_onset_sample": 739,
+        "pre_onset_sustained_alerts": 1,
+        "first_pre_onset_alert": 626,
+        "first_alert_after_onset": 918,
+        "detected": true,
+        "lag_samples_from_onset": 179,
+        "post_onset_alert_rate": 0.349,
+        "mean_score_pre_onset": 0.557,
+        "mean_score_final_10pct": 0.957
+      },
+      "imbalance": {
+        "series_samples": 1344,
+        "fault_onset_sample": 739,
+        "pre_onset_sustained_alerts": 1,
+        "first_pre_onset_alert": 626,
+        "first_alert_after_onset": 801,
+        "detected": true,
+        "lag_samples_from_onset": 62,
+        "post_onset_alert_rate": 0.63,
+        "mean_score_pre_onset": 0.557,
+        "mean_score_final_10pct": 0.984
+      },
+      "pressure_drop": {
+        "series_samples": 1344,
+        "fault_onset_sample": 739,
+        "pre_onset_sustained_alerts": 1,
+        "first_pre_onset_alert": 626,
+        "first_alert_after_onset": 849,
+        "detected": true,
+        "lag_samples_from_onset": 110,
+        "post_onset_alert_rate": 0.337,
+        "mean_score_pre_onset": 0.557,
+        "mean_score_final_10pct": 0.911
+      }
+    }
+  },
+  "limitations": [
+    "C-MAPSS and AI4I are not factory vibration data; thresholds do not transfer between domains.",
+    "In production, baselines must be fitted per asset from that asset's own history and re-fitted when the process changes.",
+    "AI4I failure labels are simulation-derived, not observed field failures.",
+    "No remaining-useful-life model is claimed or shipped."
+  ],
+  "limitations_summary": "Anomaly scores are deviations from a fitted baseline window, not failure probabilities. Evaluated on C-MAPSS and AI4I benchmarks; absolute thresholds do not transfer to real plants. No RUL estimate is provided."
+}
