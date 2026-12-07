@@ -63,3 +63,7 @@ ml/artifacts/**/*.joblib
 
 # local database files (if a sandbox uses a file-backed postgres)
 .local/
+
+# Runtime uploads (inspections, heatmaps) generated while running locally
+backend/var/
+var/storage/
