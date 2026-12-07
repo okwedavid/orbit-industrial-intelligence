@@ -95,7 +95,7 @@ The people it serves:
 ### Native (what was actually verified)
 
 ```bash
-git clone https://github.com/<you>/orbit-industrial-intelligence.git
+git clone https://github.com/okwedavid/orbit-industrial-intelligence.git
 cd orbit-industrial-intelligence
 
 cp .env.example .env            # then set JWT_SECRET
