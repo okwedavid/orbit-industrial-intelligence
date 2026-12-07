@@ -45,7 +45,11 @@ ml/data/cache/
 *.pt
 *.pth
 # Trained model binaries are attached to GitHub Releases, not committed.
+# EXCEPTION: the demonstration vision model is small (0.5 MB) and is required
+# for a fresh deployment to serve working inspections. It is committed so the
+# repo can be deployed directly. Regenerate with `python -m ml.training.train_vision`.
 ml/artifacts/**/*.joblib
+!ml/artifacts/vision/msdd-cls-v1.joblib
 
 # evaluation outputs ARE committed (they are the evidence for the docs)
 !ml/artifacts/**/*.json

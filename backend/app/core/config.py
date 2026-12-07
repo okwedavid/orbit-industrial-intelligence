@@ -5,7 +5,7 @@ import os
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -29,6 +29,21 @@ class Settings(BaseSettings):
 
     # --- Database -----------------------------------------------------------
     database_url: str = "postgresql+psycopg://orbit@127.0.0.1:5432/orbit"
+
+    @field_validator("database_url")
+    @classmethod
+    def _normalise_dsn(cls, v: str) -> str:
+        """Accept bare Postgres URLs from managed platforms.
+
+        Render, Heroku and others hand out ``postgres://`` or
+        ``postgresql://`` DSNs. SQLAlchemy 2 needs an explicit driver, and this
+        project uses psycopg 3, so normalise to ``postgresql+psycopg://``.
+        """
+        if v.startswith("postgres://"):
+            return "postgresql+psycopg://" + v[len("postgres://"):]
+        if v.startswith("postgresql://"):
+            return "postgresql+psycopg://" + v[len("postgresql://"):]
+        return v
     db_pool_size: int = 5
     db_max_overflow: int = 5
 

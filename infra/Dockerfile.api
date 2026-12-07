@@ -1,8 +1,7 @@
 # ORBIT API + worker image.
 #
-# NOT built during development (Docker was unavailable in the build sandbox),
-# so treat this as authored-but-unverified configuration. docs/deployment.md
-# records exactly what was verified natively instead.
+# Deployed on Render as a Docker service. The image runs migrations and then
+# serves uvicorn. PORT is injected by the platform.
 FROM python:3.12-slim AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -10,35 +9,41 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
+# libpq for psycopg, libgl/libglib for opencv-headless, curl for healthcheck
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libpq5 libglib2.0-0 libgl1 curl \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
-# Dependency layer first for better caching.
 COPY backend/pyproject.toml /app/backend/pyproject.toml
 RUN pip install --no-cache-dir \
       "fastapi>=0.111" "uvicorn[standard]>=0.30" "sqlalchemy>=2.0" "alembic>=1.13" \
       "pydantic>=2.7" "pydantic-settings>=2.2" "psycopg[binary]>=3.1" "argon2-cffi>=23.1" \
-      "pyjwt>=2.8" "python-multipart>=0.0.9" "pandas>=2.2" "numpy>=1.26" "scikit-learn>=1.4" \
+      "pyjwt>=2.8" "python-multipart>=0.0.9" "pandas>=2.2" "numpy<2.2" "scikit-learn>=1.4" \
       "pypdf>=4.2" "reportlab>=4.1" "pillow>=10.3" "python-dotenv>=1.0" "structlog>=24.1" \
-      "email-validator>=2.1" "opencv-python-headless>=4.9" "onnxruntime>=1.18" \
-      "huggingface_hub>=0.23" "joblib>=1.4"
+      "email-validator>=2.1" "opencv-python-headless>=4.9" "joblib>=1.4"
 
 COPY backend /app/backend
 COPY ml /app/ml
+
+# The trained vision model (0.5 MB) is gitignored in the source repo but is
+# required for working inspections. Fetch it before building:
+#   make data && python -m ml.training.train_vision
+#   (or download the release artifact into ml/artifacts/vision/)
+RUN test -f /app/ml/artifacts/vision/msdd-cls-v1.joblib \
+      || (echo "ERROR: ml/artifacts/vision/msdd-cls-v1.joblib missing — the vision module would return 'unsupported' for every inspection. Provide it before building." && exit 1)
 
 RUN useradd --create-home --uid 10001 orbit \
     && mkdir -p /data/storage && chown -R orbit:orbit /data /app
 USER orbit
 
 WORKDIR /app/backend
+ENV PORT=8000
 EXPOSE 8000
 
-HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
-  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/ready').status==200 else 1)"
+HEALTHCHECK --interval=20s --timeout=5s --start-period=40s --retries=5 \
+  CMD python -c "import os,urllib.request,sys; p=os.environ.get('PORT','8000'); sys.exit(0 if urllib.request.urlopen(f'http://127.0.0.1:{p}/api/ready').status==200 else 1)"
 
-# Migrate, then serve. Running migrations here keeps a single-instance deploy
-# simple; in a multi-replica deploy run `alembic upgrade head` as a separate job.
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=*"]
+# Migrate, then serve. Render injects PORT; default 8000.
+CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips=*"]

@@ -1,0 +1,82 @@
+# ORBIT — Render Blueprint (https://render.com/docs/blueprint-spec)
+#
+# Deploys three resources into one Render workspace:
+#   orbit-db        managed PostgreSQL 16 with the pgvector extension
+#   orbit-api       FastAPI + scheduler-less API (Docker, migrations on boot)
+#   orbit-web       Next.js standalone server (Docker, runtime /api proxy)
+#
+# Apply with:
+#   Render Dashboard → New → Blueprint → point at this repository
+# or via the Render API by creating each service from this file's settings.
+#
+# Required secret (set in the Render dashboard, never committed):
+#   JWT_SECRET   — 32+ random characters
+# Optional:
+#   OPENAI_API_KEY — only if you want semantic answer synthesis
+
+databases:
+  - name: orbit-db
+    databaseName: orbit
+    user: orbit
+    postgresMajorVersion: "16"
+    plan: free
+    # pgvector is created by the initial migration (CREATE EXTENSION IF NOT EXISTS vector).
+    # Render's PostgreSQL image ships the extension available; verify after the
+    # first deploy with: SELECT extname FROM pg_extension WHERE extname='vector';
+
+services:
+  - type: web
+    name: orbit-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./infra/Dockerfile.api
+    dockerContext: .
+    healthCheckPath: /api/ready
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: orbit-db
+          property: connectionString
+      # Render hands out postgres:// URLs; app.core.config normalises them to
+      # postgresql+psycopg:// (SQLAlchemy 2 + psycopg 3). No override needed.
+      - key: ENVIRONMENT
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEMO_MODE
+        value: "true"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: STORAGE_ROOT
+        value: /data/storage
+      - key: ML_ARTIFACTS_DIR
+        value: /app/ml/artifacts
+      - key: ANOMALY_SCORE_THRESHOLDS
+        value: "0.85,0.90,0.94"
+      - key: LLM_PROVIDER
+        value: extractive
+      - key: ALLOWED_ORIGINS
+        sync: false # set to the web service URL after first deploy
+    disk:
+      name: orbit-storage
+      mountPath: /data/storage
+      sizeGB: 1
+
+  - type: web
+    name: orbit-web
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./infra/Dockerfile.web
+    dockerContext: .
+    healthCheckPath: /login
+    autoDeploy: true
+    envVars:
+      # Read at RUNTIME by src/app/api/[...path]/route.ts — not baked at build.
+      - key: API_INTERNAL_URL
+        fromService:
+          type: web
+          name: orbit-api
+          envVarKey: RENDER_EXTERNAL_URL

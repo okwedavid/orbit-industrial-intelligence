@@ -98,7 +98,10 @@ eval: ## Regenerate every ML evaluation artifact
 train-vision: ## Retrain the vision defect model from the cached tile features
 	cd $(CURDIR) && $(VENV)/bin/python -m ml.training.train_vision
 
+data: ## Download evaluation datasets (MSDD, C-MAPSS, AI4I) into ml/data/raw
+	cd $(CURDIR) && $(VENV)/bin/python ml/data/fetch_datasets.py
+
 audit-data: ## Verify dataset layout, splits and licences
 	cd $(CURDIR) && $(VENV)/bin/python ml/training/vision_dataset.py ml/data/raw/msdd
 
-.PHONY: help install-backend install-frontend setup migrate revision seed seed-force api web dev up down logs test test-api smoke lint format build-web eval train-vision audit-data
+.PHONY: help install-backend install-frontend setup migrate revision seed seed-force api web dev up down logs test test-api smoke lint format build-web eval train-vision audit-data data
