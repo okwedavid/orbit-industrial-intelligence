@@ -15,8 +15,10 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Accepts both a form/click event and a keyboard event: the page no longer
+  // uses a <form>, so Enter is handled per input.
+  const submit = async (e?: { preventDefault: () => void }) => {
+    e?.preventDefault();
     setError(null);
     setBusy(true);
     try {
@@ -73,21 +75,55 @@ export default function LoginPage() {
           </div>
           <h2 className="text-lg font-semibold text-warm">Sign in</h2>
           <p className="mt-1 text-sm text-slate-orbit">Continue to your plant workspace.</p>
-          <form onSubmit={submit} className="mt-6 space-y-4">
+          {/* No <form> element on purpose.
+              When this page is embedded in a sandboxed iframe without the
+              `allow-forms` token, the browser blocks the submit action and the
+              onSubmit handler never runs — clicking Sign in does nothing, with
+              no error shown to the user. A plain div with a button whose click
+              handler runs the same function works in every embedding context,
+              and Enter-to-submit is restored explicitly on the inputs. */}
+          <div className="mt-6 space-y-4">
             <label className="block">
               <span className="label mb-1 block">Email</span>
-              <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@company.com" />
+              <input
+                className="input"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") submit(e);
+                }}
+                autoComplete="email"
+                placeholder="you@company.com"
+              />
             </label>
             <label className="block">
               <span className="label mb-1 block">Password</span>
-              <input className="input" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" placeholder="••••••••••" />
+              <input
+                className="input"
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") submit(e);
+                }}
+                autoComplete="current-password"
+                placeholder="••••••••••"
+              />
             </label>
             {error && <div className="rounded border border-coral/40 bg-coral/10 p-2 text-xs text-coral">{error}</div>}
-            <button className="btn-primary w-full !py-2" disabled={busy}>
+            <button
+              type="button"
+              onClick={submit}
+              className="btn-primary w-full !py-2"
+              disabled={busy}
+            >
               {busy ? <Loader2 size={15} className="animate-spin" /> : <ArrowRight size={15} />}
               {busy ? "Signing in…" : "Sign in"}
             </button>
-          </form>
+          </div>
           <button onClick={useDemo} className="mt-3 w-full rounded border border-amber/30 bg-amber/5 px-3 py-2 text-left text-[11px] leading-snug text-amber hover:bg-amber/10">
             <span className="font-semibold">Use demonstration account</span>
             <br />
