@@ -157,3 +157,52 @@ preview: sign in succeeds and lands on the dashboard.
 
 Ordinary same-origin use is unchanged — no CORS headers are emitted for normal
 requests, and the FastAPI allow-list is untouched.
+
+---
+
+## "Something went wrong / Not authenticated" (fixed)
+
+Reported symptom: the dashboard **shell** appeared (sidebar, header, bell icon)
+with an error card reading *Something went wrong — Not authenticated* and a
+Retry button that never succeeded.
+
+That combination is diagnostic. A shell means `AuthProvider` believed a session
+existed; an immediate 401 means the API disagreed.
+
+### Cause
+
+The local `JWT_SECRET` was regenerated when the workspace was reset, so the
+token in the browser had been signed with a key the server no longer used.
+Every request carrying it was rejected:
+
+```
+GET /api/v1/overview  ->  401  {"detail":"Not authenticated"}
+```
+
+Three defects turned that into a dead end rather than a re-login:
+
+1. **Stale token was never discarded.** `api.ts` cleared storage on 401 but not
+   inside `/auth/`, and the arbitrary `Retry` button re-sent the same dead
+   token forever.
+2. **Pages fetched before auth resolved.** Rendering a layout does not prevent
+   its children's effects from running, so pages fired their first API call
+   with no `Authorization` header, collected a 401, and kept that error state.
+3. **No explanation.** The user was returned to a sign-in page that looked
+   untouched, with no hint that a session had existed and expired.
+
+### Fix
+
+- `Shell` does not render its children until a session exists.
+- A 401 outside `/auth/` clears the session and redirects to
+  `/login?reason=expired`.
+- The sign-in page states plainly that the session ended.
+- The dev API reads its secret from `.orbit-dev-secret` in the workspace
+  (gitignored), so a restart no longer invalidates live sessions.
+
+### Verified
+
+| Scenario | Before | After |
+|---|---|---|
+| Valid sign-in → dashboard | error card | dashboard renders |
+| Navigate to `/assets` | 401 error card | page loads, 0 auth errors |
+| Reload holding a stale token | dead error card | `/login` with explanation |
