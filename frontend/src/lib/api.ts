@@ -3,21 +3,107 @@
 export const TOKEN_KEY = "orbit_token";
 export const ORG_KEY = "orbit_org";
 
+/**
+ * Session storage that cannot throw.
+ *
+ * `localStorage` is not always available. A document rendered inside a
+ * sandboxed iframe without `allow-same-origin` has a null origin, and merely
+ * *reading* the property raises a SecurityError:
+ *
+ *   Failed to read the 'localStorage' property from 'Window':
+ *     The document is sandboxed and lacks the 'allow-same-origin' flag.
+ *
+ * Hosted previews render the app exactly that way, so a bare
+ * `localStorage.setItem(...)` runs *after* a successful login response and
+ * throws, so the session is never established: the user types correct
+ * credentials and silently stays on the page. This is cheaper to fix in the
+ * storage layer than to explain in a support note.
+ *
+ * Falls back to an in-memory map, so within one document the session works end
+ * to end and survives client-side navigation. It is lost on a full reload,
+ * which is the honest cost of a browser that forbids storage.
+ */
+const memory = new Map<string, string>();
+let storageWarned = false;
+
+function store(): Storage | null {
+  if (typeof window === "undefined") return null;
+  try {
+    // The property access itself throws inside a cross-origin sandboxed frame.
+    const s = window.localStorage;
+    const probe = "__orbit_probe__";
+    s.setItem(probe, "1");
+    s.removeItem(probe);
+    return s;
+  } catch {
+    if (!storageWarned) {
+      storageWarned = true;
+      // eslint-disable-next-line no-console
+      console.warn(
+        "[orbit] localStorage unavailable (sandboxed frame or blocked cookies); " +
+          "keeping this session in memory for the current page.",
+      );
+    }
+    return null;
+  }
+}
+
+function read(key: string): string | null {
+  const s = store();
+  if (s) {
+    try {
+      return s.getItem(key);
+    } catch {
+      /* fall through to memory */
+    }
+  }
+  return memory.get(key) ?? null;
+}
+
+function write(key: string, value: string): void {
+  const s = store();
+  if (s) {
+    try {
+      s.setItem(key, value);
+      return;
+    } catch {
+      /* quota or policy — fall through to memory */
+    }
+  }
+  memory.set(key, value);
+}
+
+function drop(key: string): void {
+  const s = store();
+  if (s) {
+    try {
+      s.removeItem(key);
+    } catch {
+      /* ignore */
+    }
+  }
+  memory.delete(key);
+}
+
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;
-  return localStorage.getItem(TOKEN_KEY);
+  return read(TOKEN_KEY);
 }
 export function setSession(token: string, orgId: string) {
-  localStorage.setItem(TOKEN_KEY, token);
-  localStorage.setItem(ORG_KEY, orgId);
+  write(TOKEN_KEY, token);
+  write(ORG_KEY, orgId);
 }
 export function clearSession() {
-  localStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(ORG_KEY);
+  drop(TOKEN_KEY);
+  drop(ORG_KEY);
 }
 export function getOrg(): string | null {
   if (typeof window === "undefined") return null;
-  return localStorage.getItem(ORG_KEY);
+  return read(ORG_KEY);
+}
+/** Persist the active organisation without assuming storage is writable. */
+export function setOrg(orgId: string): void {
+  write(ORG_KEY, orgId);
 }
 
 export class ApiError extends Error {

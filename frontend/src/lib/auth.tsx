@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { api, clearSession, getToken, setSession } from "./api";
+import { api, clearSession, getToken, setOrg, setSession } from "./api";
 
 export type OrgRef = { id: string; name: string; role: string; is_demo: boolean };
 export type Me = {
@@ -86,7 +86,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const switchOrg = (orgId: string) => {
-    if (typeof window !== "undefined") localStorage.setItem("orbit_org", orgId);
+    // Use the safe helper: a bare localStorage write throws inside sandboxed
+    // frames, where the session lives in memory instead.
+    setOrg(orgId);
     window.location.reload();
   };
 
