@@ -66,7 +66,20 @@ export function Shell({ children }: { children: React.ReactNode }) {
     if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login") && !window.location.pathname.startsWith("/register")) {
       window.location.href = "/login";
     }
-    return null;
+    // Returning null is not enough on its own: `children` is an element that
+    // React creates while rendering the layout, so the page's own effects could
+    // still run and fire API calls with no token before this redirect lands.
+    // The result was a 401 ("Not authenticated") rendered on a screen the user
+    // was about to be sent away from. Do not hand `children` to the tree until
+    // a session exists.
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm text-slate-orbit">
+        <div className="flex flex-col items-center gap-3">
+          <Logo size={34} />
+          <span>Signing you in…</span>
+        </div>
+      </div>
+    );
   }
 
   const unread = notifs.filter((n) => !n.read).length;

@@ -134,8 +134,13 @@ export async function api<T = any>(
     cache: "no-store",
   });
   if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/auth/")) {
+    // The stored token is stale, revoked or signed by a previous server key.
+    // Drop it and go back to sign-in, carrying the reason so the user sees a
+    // sentence instead of a bare error box on a screen they expected to work.
     clearSession();
-    if (!window.location.pathname.startsWith("/login")) window.location.href = "/login";
+    if (!window.location.pathname.startsWith("/login")) {
+      window.location.href = "/login?reason=expired";
+    }
   }
   if (!res.ok) {
     let detail = `Request failed (${res.status})`;

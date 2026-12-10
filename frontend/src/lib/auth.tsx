@@ -17,6 +17,16 @@ export type Me = {
 type AuthCtx = {
   me: Me | null;
   loading: boolean;
+  /**
+   * True only when a session is established and it is safe to call the API.
+   *
+   * `loading` alone is not enough: pages that fetch on mount ran their effects
+   * while the token was still being restored from storage, sent requests with
+   * no Authorization header, got 401 "Not authenticated", and rendered an error
+   * box on a screen the user was in fact entitled to see. Every data page
+   * should gate its first fetch on this flag.
+   */
+  ready: boolean;
   activeOrg: OrgRef | null;
   login: (email: string, password: string) => Promise<void>;
   register: (p: { email: string; password: string; full_name: string; organisation_name: string; industry?: string }) => Promise<void>;
@@ -98,7 +108,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <Ctx.Provider value={{ me, loading, activeOrg, login, register, logout, switchOrg, refresh }}>
+    <Ctx.Provider
+      value={{
+        me,
+        loading,
+        ready: !loading && me !== null,
+        activeOrg,
+        login,
+        register,
+        logout,
+        switchOrg,
+        refresh,
+      }}
+    >
       {children}
     </Ctx.Provider>
   );

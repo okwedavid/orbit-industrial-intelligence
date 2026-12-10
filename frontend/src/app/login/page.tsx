@@ -1,15 +1,24 @@
 "use client";
 
-import { ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight, Info, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { useAuth } from "@/lib/auth";
 
 export default function LoginPage() {
   const { login } = useAuth();
   const router = useRouter();
+  // Set by `api.ts` after it discards a stale token, so a forced sign-out reads
+  // as a sentence rather than the page mysteriously resetting. Read lazily from
+  // window.location: useSearchParams() would require a Suspense boundary.
+  const [sessionExpired, setSessionExpired] = useState(false);
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setSessionExpired(new URLSearchParams(window.location.search).get("reason") === "expired");
+    }
+  }, []);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -82,6 +91,14 @@ export default function LoginPage() {
               no error shown to the user. A plain div with a button whose click
               handler runs the same function works in every embedding context,
               and Enter-to-submit is restored explicitly on the inputs. */}
+          {sessionExpired && (
+            <div className="mt-4 flex items-start gap-2 rounded border border-amber/40 bg-amber/10 p-2.5 text-[11.5px] leading-snug text-amber">
+              <Info size={14} className="mt-px shrink-0" />
+              <span>
+                Your session ended or is no longer valid, so you were signed out. Sign in again to continue.
+              </span>
+            </div>
+          )}
           <div className="mt-6 space-y-4">
             <label className="block">
               <span className="label mb-1 block">Email</span>
