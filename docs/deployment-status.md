@@ -103,3 +103,57 @@ docker compose -f infra/docker-compose.yml up --build
    Postgres parses as a number and refuses to boot on. Now quoted.
 2. The entrypoint hard-failed when `/data` was not writable. It now falls back
    to a temporary directory and logs a clear warning that data will not persist.
+
+---
+
+## Sandboxed-preview compatibility
+
+The app also runs inside a sandboxed iframe (`sandbox="allow-scripts"`), which
+is how hosted previews render it, and that environment exposed three real bugs
+that a normal browser tab never shows. All three are fixed.
+
+### 1. `localStorage` throws (fixed)
+
+A document in a sandboxed frame without `allow-same-origin` has a null origin,
+and reading `window.localStorage` raises a `SecurityError`:
+
+```
+Failed to read the 'localStorage' property from 'Window':
+  The document is sandboxed and lacks the 'allow-same-origin' flag.
+```
+
+Sign-in returned 200 with a valid token, then threw while storing it, so the
+session was never established and the user stayed on the page with no visible
+error. All session reads/writes now go through a helper that probes storage
+once and falls back to an in-memory map.
+
+### 2. Form submission is blocked (fixed)
+
+Without the `allow-forms` token the browser refuses the submit action and the
+`onSubmit` handler never runs — clicking **Sign in** did visibly nothing:
+
+```
+Blocked form submission to '' because the form's frame is sandboxed
+and the 'allow-forms' permission is not set.
+```
+
+The sign-in panel is now a `div` with a `type="button"` whose `onClick` runs the
+same function; Enter-to-submit is wired per input.
+
+### 3. Every request is cross-origin (fixed)
+
+To an opaque origin every request is cross-origin, including Next.js's own
+client-navigation `?_rsc=` fetches. Those failed CORS, Next fell back to full
+page loads, and each reload destroyed the in-memory session — hence landing back
+on sign-in. `src/middleware.ts` now echoes `access-control-allow-origin` for the
+null origin, and the `/api` proxy does the same for the API hop.
+
+### Verified
+
+Driven with a real Chromium against an iframe sandboxed exactly like the
+preview: sign in succeeds and lands on the dashboard.
+
+![Dashboard rendered inside a sandboxed iframe](preview-dashboard.png)
+
+Ordinary same-origin use is unchanged — no CORS headers are emitted for normal
+requests, and the FastAPI allow-list is untouched.
