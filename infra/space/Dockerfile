@@ -97,6 +97,9 @@ RUN useradd -m -u 1000 orbit 2>/dev/null || true \
     && chown -R 1000:1000 /data /app
 
 # Postgres data lives on the persistent volume Hugging Face mounts at /data.
+# Hugging Face renders a Space inside an iframe, so the app must permit framing
+# (FRAME_ANCESTORS below). Without it the browser refuses to render the app and
+# the visitor sees a blank pane even though the server answers 200.
 ENV ORBIT_PGDATA=/data/pg \
     DATABASE_URL="postgresql+psycopg://orbit@127.0.0.1:5433/orbit" \
     STORAGE_ROOT=/data/storage \
@@ -105,6 +108,7 @@ ENV ORBIT_PGDATA=/data/pg \
     DEMO_MODE=true \
     SEED_DEMO=true \
     COOKIE_SECURE=true \
+    FRAME_ANCESTORS=* \
     PORT=7860 \
     WEB_PORT=7860 \
     API_PORT=8001
